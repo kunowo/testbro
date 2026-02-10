@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe vs Bot</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    color: white;
+}
+.container {
+    background: rgba(0,0,0,0.4);
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    width: 350px;
+}
+h1 {
+    margin-bottom: 10px;
+}
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin: 20px 0;
+}
+.cell {
+    width: 90px;
+    height: 90px;
+    background: white;
+    color: black;
+    font-size: 2.5em;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    border-radius: 10px;
+}
+.cell:hover {
+    background: #ddd;
+}
+button, select {
+    padding: 8px;
+    margin: 5px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+}
+button:hover {
+    opacity: 0.8;
+}
+.status {
+    margin-top: 10px;
+    font-weight: bold;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Tic Tac Toe</h1>
+    <div>
+        Difficulty:
+        <select id="difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+        </select>
+    </div>
+    <div class="board" id="board"></div>
+    <button onclick="restartGame()">Restart</button>
+    <div class="status" id="status"></div>
+</div>
+
+<script>
+const boardElement = document.getElementById('board');
+const statusElement = document.getElementById('status');
+const difficultySelect = document.getElementById('difficulty');
+let board = Array(9).fill(null);
+let gameActive = true;
+
+function createBoard() {
+    boardElement.innerHTML = '';
+    board.forEach((cell, index) => {
+        const cellElement = document.createElement('div');
+        cellElement.classList.add('cell');
+        cellElement.textContent = cell;
+        cellElement.addEventListener('click', () => playerMove(index));
+        boardElement.appendChild(cellElement);
+    });
+}
+
+function playerMove(index) {
+    if (!gameActive || board[index]) return;
+    board[index] = 'X';
+    updateBoard();
+    if (checkWinner('X')) return endGame('You Win!');
+    if (board.every(cell => cell)) return endGame('Draw!');
+    setTimeout(botMove, 400);
+}
+
+function botMove() {
+    const difficulty = difficultySelect.value;
+    let move;
+
+    if (difficulty === 'easy') {
+        move = randomMove();
+    } else if (difficulty === 'medium') {
+        move = Math.random() < 0.5 ? bestMove() : randomMove();
+    } else {
+        move = bestMove();
+    }
+
+    if (move !== undefined) {
+        board[move] = 'O';
+        updateBoard();
+        if (checkWinner('O')) return endGame('Bot Wins!');
+        if (board.every(cell => cell)) return endGame('Draw!');
+    }
+}
+
+function randomMove() {
+    const empty = board.map((v,i) => v ? null : i).filter(v => v !== null);
+    return empty[Math.floor(Math.random() * empty.length)];
+}
+
+function bestMove() {
+    let bestScore = -Infinity;
+    let move;
+    board.forEach((cell, index) => {
+        if (!cell) {
+            board[index] = 'O';
+            let score = minimax(board, 0, false);
+            board[index] = null;
+            if (score > bestScore) {
+                bestScore = score;
+                move = index;
+            }
+        }
+    });
+    return move;
+}
+
+function minimax(newBoard, depth, isMaximizing) {
+    if (checkWinner('O')) return 10 - depth;
+    if (checkWinner('X')) return depth - 10;
+    if (newBoard.every(cell => cell)) return 0;
+
+    if (isMaximizing) {
+        let bestScore = -Infinity;
+        newBoard.forEach((cell, index) => {
+            if (!cell) {
+                newBoard[index] = 'O';
+                let score = minimax(newBoard, depth + 1, false);
+                newBoard[index] = null;
+                bestScore = Math.max(score, bestScore);
+            }
+        });
+        return bestScore;
+    } else {
+        let bestScore = Infinity;
+        newBoard.forEach((cell, index) => {
+            if (!cell) {
+                newBoard[index] = 'X';
+                let score = minimax(newBoard, depth + 1, true);
+                newBoard[index] = null;
+                bestScore = Math.min(score, bestScore);
+            }
+        });
+        return bestScore;
+    }
+}
+
+function checkWinner(player) {
+    const winPatterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    return winPatterns.some(pattern =>
+        pattern.every(index => board[index] === player)
+    );
+}
+
+function updateBoard() {
+    createBoard();
+}
+
+function endGame(message) {
+    gameActive = false;
+    statusElement.textContent = message;
+}
+
+function restartGame() {
+    board = Array(9).fill(null);
+    gameActive = true;
+    statusElement.textContent = '';
+    createBoard();
+}
+
+createBoard();
+</script>
+</body>
+</html>
